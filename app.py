@@ -93,6 +93,11 @@ def index():
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    conn = get_db()
+    users = conn.execute('SELECT username FROM users ORDER BY username').fetchall()
+    usernames = [u['username'] for u in users]
+    conn.close()
+    
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
@@ -107,7 +112,7 @@ def login():
             return redirect(url_for('main'))
         else:
             flash('아이디 또는 비밀번호가 올바르지 않습니다.', 'error')
-    return render_template('login.html')
+    return render_template('login.html', usernames=usernames)
 
 @app.route('/logout')
 def logout():
