@@ -6,7 +6,7 @@
 <section class="admin-section">
     <h3>프로그램실 관리</h3>
     <form method="post" action="{{ url_for('add_room') }}" class="inline-form">
-        <input type="text" name="name" placeholder="프로그램실 이름 (예: 1프로그램실)" required>
+        <input type="text" name="name" placeholder="프로그램실 이름 (예: 강당)" required>
         <button type="submit">프로그램실 추가</button>
     </form>
     
@@ -31,7 +31,7 @@
     <h3>계정 관리</h3>
     <form method="post" action="{{ url_for('add_user') }}" class="inline-form">
         <input type="text" name="username" placeholder="새 아이디" required>
-        <input type="password" name="password" placeholder="비밀번호" required>
+        <input type="text" name="password" placeholder="비밀번호 (내선번호 4자리)" required>
         <button type="submit">계정 추가</button>
     </form>
     
@@ -41,7 +41,9 @@
             <tr>
                 <th>아이디</th>
                 <th>권한</th>
+                <th>비밀번호</th>
                 <th>생성일</th>
+                <th>관리</th>
             </tr>
         </thead>
         <tbody>
@@ -49,7 +51,16 @@
             <tr>
                 <td>{{ user.username }}</td>
                 <td>{% if user.is_admin %}관리자{% else %}일반{% endif %}</td>
+                <td>{{ user.plain_password or '-' }}</td>
                 <td>{{ user.created_at[:16] }}</td>
+                <td>
+                    {% if not user.is_admin %}
+                    <form method="post" action="{{ url_for('delete_user', user_id=user.id) }}" style="display:inline;"
+                          onsubmit="return confirm('정말 삭제하시겠습니까?');">
+                        <button type="submit" class="btn-danger btn-small">삭제</button>
+                    </form>
+                    {% endif %}
+                </td>
             </tr>
             {% endfor %}
         </tbody>

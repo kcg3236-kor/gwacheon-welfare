@@ -1,47 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ room.name }} 사용 계획{% endblock %}
 {% block content %}
-<h2>{{ room.name }} - 2027년 프로그램실 사용 계획</h2>
-<p class="subtitle">2026년 사용현황 양식을 참고하여 시간대별 프로그램 계획을 입력해주세요.</p>
+<h2>{{ room.name }}</h2>
 
-{% if is_admin and all_entries %}
-<div class="admin-list">
-    <h3>전체 제출 내역 (관리자)</h3>
-    <ul>
-        {% for e in all_entries %}
-        <li>
-            {{ e.username }} 님의 계획 
-            (수정일: {{ e.updated_at[:16] }})
-            <a href="{{ url_for('admin_edit_entry', entry_id=e.id) }}" class="btn-small">수정</a>
-        </li>
-        {% endfor %}
-    </ul>
-</div>
-<hr>
-{% endif %}
-
-<h3>내 사용 계획 {% if form_data.main_dept or form_data.timetable %}수정{% else %}작성{% endif %}</h3>
+<h3>시간대별 사용 계획</h3>
+<p class="hint">프로그램명을 입력하면 저장 시 자동으로 (아이디)가 붙습니다.</p>
 
 <form method="post" class="plan-form">
-    <div class="form-row">
-        <div class="form-group">
-            <label for="main_dept">정 부서 (주관)</label>
-            <input type="text" id="main_dept" name="main_dept" value="{{ form_data.get('main_dept', '') }}" placeholder="예: 운영지원팀">
-        </div>
-        <div class="form-group">
-            <label for="sub_dept">부 부서 (협조)</label>
-            <input type="text" id="sub_dept" name="sub_dept" value="{{ form_data.get('sub_dept', '') }}" placeholder="예: 가족역량지원팀">
-        </div>
-    </div>
-    
-    <div class="form-group">
-        <label for="contact">문의 연락처</label>
-        <input type="text" id="contact" name="contact" value="{{ form_data.get('contact', '') }}" placeholder="예: 운영지원팀 02.2185.8009">
-    </div>
-
-    <h4>시간대별 사용 계획</h4>
-    <p class="hint">각 시간대와 요일에 프로그램명을 입력하세요. (빈칸은 미사용)</p>
-    
     <div class="timetable-wrapper">
         <table class="timetable">
             <thead>
@@ -57,10 +22,20 @@
                 <tr>
                     <td class="time-col">{{ time }}</td>
                     {% for day in days %}
-                    <td>
-                        {% set val = form_data.timetable[time][day] if form_data.timetable and form_data.timetable[time] else '' %}
+                    {% set items = combined[time][day] %}
+                    {% set count = items|length %}
+                    {% set cell_class = 'cell-empty' %}
+                    {% if count == 1 %}{% set cell_class = 'cell-one' %}{% elif count >= 2 %}{% set cell_class = 'cell-many' %}{% endif %}
+                    <td class="{{ cell_class }}">
                         <textarea name="slot_{{ time.replace(' ', '').replace('~', '_') }}_{{ day }}" 
-                                  rows="2" placeholder="프로그램명">{{ val }}</textarea>
+                                  rows="2" placeholder="프로그램명">{{ my_data[time][day] }}</textarea>
+                        {% if count > 0 %}
+                        <div class="cell-info">
+                            {% for item in items %}
+                            <small>{{ item.text }} ({{ item.user }})</small><br>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
                     </td>
                     {% endfor %}
                 </tr>
@@ -71,10 +46,10 @@
     
     <div class="form-group">
         <label for="notes">기타 사항 / 비고</label>
-        <textarea id="notes" name="notes" rows="3">{{ form_data.get('notes', '') }}</textarea>
+        <textarea id="notes" name="notes" rows="3">{{ my_notes }}</textarea>
     </div>
     
-    <button type="submit" class="btn-primary">{% if form_data.get('main_dept') %}수정하기{% else %}등록하기{% endif %}</button>
+    <button type="submit" class="btn-primary">저장하기</button>
     <a href="{{ url_for('main') }}" class="btn-secondary">목록으로</a>
 </form>
 {% endblock %}

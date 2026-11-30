@@ -3,21 +3,22 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
 import os
 from datetime import datetime
-# Timetable configuration based on 2026 HWP form
-DAYS = ['월', '화', '수', '목', '금', '토', '기타']
+import json
+
+# Timetable configuration - 30분 단위, 기타 제외
+DAYS = ['월', '화', '수', '목', '금', '토']
 TIME_SLOTS = [
-    '09:00 ~ 10:00',
-    '10:00 ~ 11:00',
-    '11:00 ~ 12:00',
-    '12:00 ~ 13:00',
-    '13:00 ~ 14:00',
-    '14:00 ~ 15:00',
-    '15:00 ~ 16:00',
-    '16:00 ~ 17:00',
-    '17:00 ~ 18:00',
-    '18:00 ~ 19:00',
-    '18:00 ~ 20:00',
-    '19:00 ~ 20:00'
+    '09:00 ~ 09:30', '09:30 ~ 10:00',
+    '10:00 ~ 10:30', '10:30 ~ 11:00',
+    '11:00 ~ 11:30', '11:30 ~ 12:00',
+    '12:00 ~ 12:30', '12:30 ~ 13:00',
+    '13:00 ~ 13:30', '13:30 ~ 14:00',
+    '14:00 ~ 14:30', '14:30 ~ 15:00',
+    '15:00 ~ 15:30', '15:30 ~ 16:00',
+    '16:00 ~ 16:30', '16:30 ~ 17:00',
+    '17:00 ~ 17:30', '17:30 ~ 18:00',
+    '18:00 ~ 18:30', '18:30 ~ 19:00',
+    '19:00 ~ 19:30', '19:30 ~ 20:00'
 ]
 
 app = Flask(__name__)
@@ -37,9 +38,15 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
+        plain_password TEXT,
         is_admin INTEGER DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )''')
+    # Add plain_password column if not exists (for existing DBs)
+    try:
+        c.execute('ALTER TABLE users ADD COLUMN plain_password TEXT')
+    except:
+        pass
     c.execute('''CREATE TABLE IF NOT EXISTS rooms (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT UNIQUE NOT NULL,
@@ -60,7 +67,8 @@ def init_db():
     c.execute('SELECT id FROM users WHERE username = ?', ('admin',))
     if not c.fetchone():
         pw_hash = generate_password_hash('1234')
-        c.execute('INSERT INTO users (username, password_hash, is_admin) VALUES (?, ?, 1)', ('admin', pw_hash))
+        c.execute('INSERT INTO users (username, password_hash, plain_password, is_admin) VALUES (?, ?, ?, 1)', 
+                  ('admin', pw_hash, '1234'))
     conn.commit()
     conn.close()
 
@@ -139,125 +147,75 @@ def room_form(room_id):
         return redirect(url_for('main'))
     
     user_id = session['user_id']
+    username = session['username']
     is_admin = session.get('is_admin', False)
     
-    # Get existing entry for this user
-    entry = conn.execute('SELECT * FROM entries WHERE room_id = ? AND user_id = ?', (room_id, user_id)).fetchone()
+    # Get all entries for this room
+    all_entries = conn.execute('''
+        SELECT e.*, u.username 
+        FROM entries e 
+        JOIN users u ON e.user_id = u.id 
+        WHERE e.room_id = ?
+    ''', (room_id,)).fetchall()
     
-    # For admin, get all entries
-    all_entries = []
-    if is_admin:
-        all_entries = conn.execute('''
-            SELECT e.*, u.username 
-            FROM entries e 
-            JOIN users u ON e.user_id = u.id 
-            WHERE e.room_id = ? 
-            ORDER BY e.updated_at DESC
-        ''', (room_id,)).fetchall()
+    # Build combined timetable and current user's data
+    combined = {t: {d: [] for d in DAYS} for t in TIME_SLOTS}
+    my_data = {t: {d: '' for d in DAYS} for t in TIME_SLOTS}
+    my_notes = ''
+    
+    for e in all_entries:
+        try:
+            data = json.loads(e['data'])
+            tt = data.get('timetable', {})
+            for t in TIME_SLOTS:
+                for d in DAYS:
+                    val = tt.get(t, {}).get(d, '').strip()
+                    if val:
+                        combined[t][d].append({'text': val, 'user': e['username'], 'user_id': e['user_id']})
+                        if e['user_id'] == user_id:
+                            my_data[t][d] = val
+            if e['user_id'] == user_id:
+                my_notes = data.get('notes', '')
+        except:
+            pass
     
     if request.method == 'POST':
-        # Collect timetable data
         timetable = {}
         for time in TIME_SLOTS:
             timetable[time] = {}
             for day in DAYS:
                 key = f"slot_{time.replace(' ', '').replace('~', '_')}_{day}"
-                timetable[time][day] = request.form.get(key, '').strip()
+                raw = request.form.get(key, '').strip()
+                if raw.endswith(f' ({username})'):
+                    raw = raw[:-len(f' ({username})')].strip()
+                timetable[time][day] = raw
         
-        data = {
-            'main_dept': request.form.get('main_dept', '').strip(),
-            'sub_dept': request.form.get('sub_dept', '').strip(),
-            'contact': request.form.get('contact', '').strip(),
-            'notes': request.form.get('notes', '').strip(),
-            'timetable': timetable
-        }
+        notes = request.form.get('notes', '').strip()
+        data = {'timetable': timetable, 'notes': notes}
         data_json = json.dumps(data, ensure_ascii=False)
         
-        if entry:
-            conn.execute('''
-                UPDATE entries SET data = ?, updated_at = CURRENT_TIMESTAMP 
-                WHERE room_id = ? AND user_id = ?
-            ''', (data_json, room_id, user_id))
-            flash('사용 계획이 수정되었습니다.', 'success')
+        existing = conn.execute('SELECT id FROM entries WHERE room_id = ? AND user_id = ?', (room_id, user_id)).fetchone()
+        if existing:
+            conn.execute('UPDATE entries SET data = ?, updated_at = CURRENT_TIMESTAMP WHERE room_id = ? AND user_id = ?',
+                         (data_json, room_id, user_id))
         else:
-            conn.execute('''
-                INSERT INTO entries (room_id, user_id, data) VALUES (?, ?, ?)
-            ''', (room_id, user_id, data_json))
-            flash('사용 계획이 등록되었습니다.', 'success')
+            conn.execute('INSERT INTO entries (room_id, user_id, data) VALUES (?, ?, ?)',
+                         (room_id, user_id, data_json))
         conn.commit()
+        flash('사용 계획이 저장되었습니다.', 'success')
         conn.close()
         return redirect(url_for('room_form', room_id=room_id))
     
-    # Load data for form
-    form_data = {'timetable': {t: {d: '' for d in DAYS} for t in TIME_SLOTS}}
-    if entry:
-        loaded = json.loads(entry['data'])
-        form_data.update(loaded)
-        # Ensure timetable structure
-        if 'timetable' not in form_data:
-            form_data['timetable'] = {t: {d: '' for d in DAYS} for t in TIME_SLOTS}
-    
     conn.close()
-    return render_template('room_form.html', room=room, form_data=form_data, 
-                           all_entries=all_entries, is_admin=is_admin,
-                           days=DAYS, time_slots=TIME_SLOTS)
-
-@app.route('/admin/edit_entry/<int:entry_id>', methods=['GET', 'POST'])
-@login_required
-@admin_required
-def admin_edit_entry(entry_id):
-    conn = get_db()
-    entry = conn.execute('''
-        SELECT e.*, r.name as room_name, u.username 
-        FROM entries e 
-        JOIN rooms r ON e.room_id = r.id 
-        JOIN users u ON e.user_id = u.id 
-        WHERE e.id = ?
-    ''', (entry_id,)).fetchone()
-    if not entry:
-        flash('존재하지 않는 항목입니다.', 'error')
-        conn.close()
-        return redirect(url_for('main'))
-    
-    if request.method == 'POST':
-        timetable = {}
-        for time in TIME_SLOTS:
-            timetable[time] = {}
-            for day in DAYS:
-                key = f"slot_{time.replace(' ', '').replace('~', '_')}_{day}"
-                timetable[time][day] = request.form.get(key, '').strip()
-        
-        data = {
-            'main_dept': request.form.get('main_dept', '').strip(),
-            'sub_dept': request.form.get('sub_dept', '').strip(),
-            'contact': request.form.get('contact', '').strip(),
-            'notes': request.form.get('notes', '').strip(),
-            'timetable': timetable
-        }
-        data_json = json.dumps(data, ensure_ascii=False)
-        conn.execute('UPDATE entries SET data = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', 
-                     (data_json, entry_id))
-        conn.commit()
-        flash('항목이 수정되었습니다.', 'success')
-        conn.close()
-        return redirect(url_for('room_form', room_id=entry['room_id']))
-    
-    form_data = {'timetable': {t: {d: '' for d in DAYS} for t in TIME_SLOTS}}
-    if entry:
-        loaded = json.loads(entry['data'])
-        form_data.update(loaded)
-        if 'timetable' not in form_data:
-            form_data['timetable'] = {t: {d: '' for d in DAYS} for t in TIME_SLOTS}
-    conn.close()
-    return render_template('admin_edit.html', entry=entry, form_data=form_data,
-                           days=DAYS, time_slots=TIME_SLOTS)
+    return render_template('room_form.html', room=room, combined=combined, my_data=my_data,
+                           my_notes=my_notes, days=DAYS, time_slots=TIME_SLOTS, username=username, is_admin=is_admin)
 
 @app.route('/admin')
 @login_required
 @admin_required
 def admin():
     conn = get_db()
-    users = conn.execute('SELECT id, username, is_admin, created_at FROM users ORDER BY created_at').fetchall()
+    users = conn.execute('SELECT id, username, is_admin, plain_password, created_at FROM users ORDER BY created_at').fetchall()
     rooms = conn.execute('SELECT * FROM rooms ORDER BY name').fetchall()
     conn.close()
     return render_template('admin.html', users=users, rooms=rooms)
@@ -274,14 +232,31 @@ def add_user():
     conn = get_db()
     try:
         pw_hash = generate_password_hash(password)
-        conn.execute('INSERT INTO users (username, password_hash, is_admin) VALUES (?, ?, 0)', 
-                     (username, pw_hash))
+        conn.execute('INSERT INTO users (username, password_hash, plain_password, is_admin) VALUES (?, ?, ?, 0)', 
+                     (username, pw_hash, password))
         conn.commit()
         flash(f'계정 {username}이(가) 생성되었습니다.', 'success')
     except sqlite3.IntegrityError:
         flash('이미 존재하는 아이디입니다.', 'error')
     finally:
         conn.close()
+    return redirect(url_for('admin'))
+
+@app.route('/admin/delete_user/<int:user_id>', methods=['POST'])
+@login_required
+@admin_required
+def delete_user(user_id):
+    conn = get_db()
+    user = conn.execute('SELECT username, is_admin FROM users WHERE id = ?', (user_id,)).fetchone()
+    if not user or user['is_admin']:
+        flash('관리자 계정은 삭제할 수 없습니다.', 'error')
+        conn.close()
+        return redirect(url_for('admin'))
+    conn.execute('DELETE FROM entries WHERE user_id = ?', (user_id,))
+    conn.execute('DELETE FROM users WHERE id = ?', (user_id,))
+    conn.commit()
+    conn.close()
+    flash(f'계정 {user["username"]}이(가) 삭제되었습니다.', 'info')
     return redirect(url_for('admin'))
 
 @app.route('/admin/add_room', methods=['POST'])
@@ -308,7 +283,6 @@ def add_room():
 @admin_required
 def delete_room(room_id):
     conn = get_db()
-    # Also delete related entries
     conn.execute('DELETE FROM entries WHERE room_id = ?', (room_id,))
     conn.execute('DELETE FROM rooms WHERE id = ?', (room_id,))
     conn.commit()
