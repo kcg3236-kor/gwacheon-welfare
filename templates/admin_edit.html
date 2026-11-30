@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}항목 수정 (관리자){% endblock %}
+{% block content %}
+<h2>{{ entry.room_name }} - {{ entry.username }} 님의 계획 수정</h2>
+<p>작성자: {{ entry.username }} | 최종 수정: {{ entry.updated_at }}</p>
+
+<form method="post" class="plan-form">
+    <div class="form-row">
+        <div class="form-group">
+            <label for="main_dept">정 부서 (주관)</label>
+            <input type="text" id="main_dept" name="main_dept" value="{{ form_data.get('main_dept', '') }}">
+        </div>
+        <div class="form-group">
+            <label for="sub_dept">부 부서 (협조)</label>
+            <input type="text" id="sub_dept" name="sub_dept" value="{{ form_data.get('sub_dept', '') }}">
+        </div>
+    </div>
+    
+    <div class="form-group">
+        <label for="contact">문의 연락처</label>
+        <input type="text" id="contact" name="contact" value="{{ form_data.get('contact', '') }}">
+    </div>
+
+    <h4>시간대별 사용 계획</h4>
+    
+    <div class="timetable-wrapper">
+        <table class="timetable">
+            <thead>
+                <tr>
+                    <th class="time-col">시간</th>
+                    {% for day in days %}
+                    <th>{{ day }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for time in time_slots %}
+                <tr>
+                    <td class="time-col">{{ time }}</td>
+                    {% for day in days %}
+                    <td>
+                        {% set val = form_data.timetable[time][day] if form_data.timetable and form_data.timetable[time] else '' %}
+                        <textarea name="slot_{{ time.replace(' ', '').replace('~', '_') }}_{{ day }}" 
+                                  rows="2">{{ val }}</textarea>
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="form-group">
+        <label for="notes">기타 사항 / 비고</label>
+        <textarea id="notes" name="notes" rows="3">{{ form_data.get('notes', '') }}</textarea>
+    </div>
+    
+    <button type="submit" class="btn-primary">수정 저장</button>
+    <a href="{{ url_for('room_form', room_id=entry.room_id) }}" class="btn-secondary">취소</a>
+</form>
+{% endblock %}

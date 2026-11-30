@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}관리자 설정{% endblock %}
+{% block content %}
+<h2>관리자 설정</h2>
+
+<section class="admin-section">
+    <h3>프로그램실 관리</h3>
+    <form method="post" action="{{ url_for('add_room') }}" class="inline-form">
+        <input type="text" name="name" placeholder="프로그램실 이름 (예: 1프로그램실)" required>
+        <button type="submit">프로그램실 추가</button>
+    </form>
+    
+    {% if rooms %}
+    <ul class="item-list">
+        {% for room in rooms %}
+        <li>
+            {{ room.name }}
+            <form method="post" action="{{ url_for('delete_room', room_id=room.id) }}" style="display:inline;" 
+                  onsubmit="return confirm('정말 삭제하시겠습니까? 관련 계획도 모두 삭제됩니다.');">
+                <button type="submit" class="btn-danger btn-small">삭제</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>등록된 프로그램실이 없습니다.</p>
+    {% endif %}
+</section>
+
+<section class="admin-section">
+    <h3>계정 관리</h3>
+    <form method="post" action="{{ url_for('add_user') }}" class="inline-form">
+        <input type="text" name="username" placeholder="새 아이디" required>
+        <input type="password" name="password" placeholder="비밀번호" required>
+        <button type="submit">계정 추가</button>
+    </form>
+    
+    {% if users %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>아이디</th>
+                <th>권한</th>
+                <th>생성일</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.username }}</td>
+                <td>{% if user.is_admin %}관리자{% else %}일반{% endif %}</td>
+                <td>{{ user.created_at[:16] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</section>
+{% endblock %}

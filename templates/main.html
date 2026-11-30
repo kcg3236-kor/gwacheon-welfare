@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}메인 - 프로그램실 선택{% endblock %}
+{% block content %}
+<h2>프로그램실 선택</h2>
+<p>사용 계획을 작성할 프로그램실을 선택해주세요.</p>
+
+{% if rooms %}
+<div class="room-buttons">
+    {% for room in rooms %}
+    <a href="{{ url_for('room_form', room_id=room.id) }}" class="room-btn">
+        {{ room.name }}
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>등록된 프로그램실이 없습니다.</p>
+    {% if session.get('is_admin') %}
+    <p>관리자 설정에서 프로그램실을 등록해주세요.</p>
+    <a href="{{ url_for('admin') }}" class="btn">관리자 설정으로 이동</a>
+    {% else %}
+    <p>관리자에게 문의하세요.</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

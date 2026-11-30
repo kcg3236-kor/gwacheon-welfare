@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}과천시장애인복지관{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>과천시장애인복지관</h1>
+        <p>2027년 프로그램실 사용 계획 취합</p>
+        {% if session.get('username') %}
+        <div class="user-info">
+            로그인: {{ session.username }} 
+            {% if session.get('is_admin') %}<span class="badge">관리자</span>{% endif %}
+            <a href="{{ url_for('logout') }}" class="btn-logout">로그아웃</a>
+        </div>
+        {% endif %}
+    </header>
+    <nav>
+        {% if session.get('username') %}
+        <a href="{{ url_for('main') }}">메인</a>
+        {% if session.get('is_admin') %}
+        <a href="{{ url_for('admin') }}">관리자 설정</a>
+        {% endif %}
+        {% endif %}
+    </nav>
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer>
+        <p>&copy; 2026 과천시장애인복지관 프로그램실 사용 계획 시스템</p>
+    </footer>
+</body>
+</html>
