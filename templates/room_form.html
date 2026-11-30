@@ -28,7 +28,7 @@
                     {% if count == 1 %}{% set cell_class = 'cell-one' %}{% elif count >= 2 %}{% set cell_class = 'cell-many' %}{% endif %}
                     <td class="{{ cell_class }}">
                         <textarea name="slot_{{ time.replace(' ', '').replace('~', '_') }}_{{ day }}" 
-                                  rows="2" placeholder="프로그램명">{{ my_data[time][day] }}</textarea>
+                                  rows="1" placeholder="프로그램명">{{ my_data[time][day] }}</textarea>
                         {% if count > 0 %}
                         <div class="cell-info">
                             {% for item in items %}

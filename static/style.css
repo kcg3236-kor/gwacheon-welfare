@@ -348,17 +348,23 @@ footer {
 
 .timetable textarea {
     width: 100%;
-    min-height: 50px;
+    min-height: 24px;
+    height: 28px;
     border: 1px solid #d1d5db;
     border-radius: 4px;
-    padding: 0.3rem;
-    font-size: 0.85rem;
+    padding: 0.2rem 0.3rem;
+    font-size: 0.8rem;
     resize: vertical;
     font-family: inherit;
 }
 
 .timetable td.cell-empty {
     background: #ffffff;
+    padding: 0.15rem 0.3rem;
+}
+.timetable td.cell-empty textarea {
+    min-height: 18px;
+    height: 20px;
 }
 .timetable td.cell-one {
     background: #fef3c7;
