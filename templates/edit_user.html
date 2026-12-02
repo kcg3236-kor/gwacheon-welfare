@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}계정 수정{% endblock %}
+{% block content %}
+<h2>계정 수정</h2>
+<div class="admin-section">
+    <form method="post">
+        <div class="form-group">
+            <label for="username">아이디</label>
+            <input type="text" id="username" name="username" value="{{ user.username }}" required>
+        </div>
+        <div class="form-group">
+            <label for="password">새 비밀번호 (변경하지 않으려면 비워두세요)</label>
+            <input type="text" id="password" name="password" placeholder="새 비밀번호 (내선번호 4자리)">
+        </div>
+        <div class="form-group">
+            <label>
+                <input type="checkbox" name="is_admin" {% if user.is_admin %}checked{% endif %}>
+                관리자 권한
+            </label>
+        </div>
+        <button type="submit" class="btn-primary">수정하기</button>
+        <a href="{{ url_for('admin') }}" class="btn-secondary">취소</a>
+    </form>
+</div>
+{% endblock %}
