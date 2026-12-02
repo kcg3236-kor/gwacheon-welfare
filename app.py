@@ -211,6 +211,7 @@ def room_form(room_id):
     combined = {t: {d: [] for d in DAYS} for t in TIME_SLOTS}
     my_data = {t: {d: '' for d in DAYS} for t in TIME_SLOTS}
     my_notes = ''
+    all_notes = []
     
     for e in all_entries:
         try:
@@ -223,8 +224,11 @@ def room_form(room_id):
                         combined[t][d].append({'text': val, 'user': e['username'], 'user_id': e['user_id']})
                         if e['user_id'] == user_id:
                             my_data[t][d] = val
-            if e['user_id'] == user_id:
-                my_notes = data.get('notes', '')
+            notes_val = data.get('notes', '').strip()
+            if notes_val:
+                all_notes.append({'text': notes_val, 'user': e['username'], 'user_id': e['user_id']})
+                if e['user_id'] == user_id:
+                    my_notes = notes_val
         except:
             pass
     
@@ -258,7 +262,7 @@ def room_form(room_id):
     
     conn.close()
     return render_template('room_form.html', room=room, combined=combined, my_data=my_data,
-                           my_notes=my_notes, days=DAYS, time_slots=TIME_SLOTS, username=username)
+                           my_notes=my_notes, all_notes=all_notes, days=DAYS, time_slots=TIME_SLOTS, username=username)
 
 @app.route('/admin')
 @login_required

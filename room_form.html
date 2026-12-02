@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ room.name }} 사용 계획{% endblock %}
+{% block content %}
+<h2>{{ room.name }}</h2>
+
+<h3>시간대별 사용 계획</h3>
+<p class="hint">프로그램명을 입력하면 저장 시 자동으로 (아이디)가 붙습니다.</p>
+
+<form method="post" class="plan-form">
+    <div class="timetable-wrapper">
+        <table class="timetable">
+            <thead>
+                <tr>
+                    <th class="time-col">시간</th>
+                    {% for day in days %}
+                    <th>{{ day }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for time in time_slots %}
+                <tr>
+                    <td class="time-col">{{ time }}</td>
+                    {% for day in days %}
+                    {% set items = combined[time][day] %}
+                    {% set count = items|length %}
+                    {% set cell_class = 'cell-empty' %}
+                    {% if count == 1 %}{% set cell_class = 'cell-one' %}{% elif count >= 2 %}{% set cell_class = 'cell-many' %}{% endif %}
+                    <td class="{{ cell_class }}">
+                        <textarea name="slot_{{ time.replace(' ', '').replace('~', '_') }}_{{ day }}" 
+                                  rows="1" placeholder="프로그램명">{{ my_data[time][day] }}</textarea>
+                        {% if count > 0 %}
+                        <div class="cell-info">
+                            {% for item in items %}
+                            <small>{{ item.text }} ({{ item.user }})</small><br>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="form-group notes-group">
+        <label for="notes">기타 사항 / 비고</label>
+        <textarea id="notes" name="notes" rows="2" placeholder="기타 사항을 입력하세요">{{ my_notes }}</textarea>
+        {% if all_notes %}
+        <div class="cell-info notes-info">
+            {% for item in all_notes %}
+            <small>{{ item.text }} ({{ item.user }})</small><br>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    
+    <button type="submit" class="btn-primary">저장하기</button>
+    <a href="{{ url_for('main') }}" class="btn-secondary">목록으로</a>
+</form>
+{% endblock %}
