@@ -417,6 +417,8 @@ def edit_user(user_id):
     
     conn.close()
     return render_template('edit_user.html', user=user)
+
+@app.route('/admin/delete_room/<int:room_id>', methods=['POST'])
 @login_required
 @admin_required
 def delete_room(room_id):
