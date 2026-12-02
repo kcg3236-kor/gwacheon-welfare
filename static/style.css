@@ -36,8 +36,10 @@ header h1 {
 
 header .subtitle {
     font-size: 1.2rem;
-    opacity: 0.95;
+    color: #ffffff;
+    opacity: 1;
     margin: 0;
+    font-weight: 500;
 }
 
 .user-info {
