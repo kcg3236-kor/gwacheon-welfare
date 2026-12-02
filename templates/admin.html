@@ -15,10 +15,13 @@
         {% for room in rooms %}
         <li>
             {{ room.name }}
-            <form method="post" action="{{ url_for('delete_room', room_id=room.id) }}" style="display:inline;" 
-                  onsubmit="return confirm('정말 삭제하시겠습니까? 관련 계획도 모두 삭제됩니다.');">
-                <button type="submit" class="btn-danger btn-small">삭제</button>
-            </form>
+            <div style="display:inline-flex; gap:0.3rem;">
+                <a href="{{ url_for('edit_room', room_id=room.id) }}" class="btn-secondary btn-small">수정</a>
+                <form method="post" action="{{ url_for('delete_room', room_id=room.id) }}" style="display:inline;" 
+                      onsubmit="return confirm('정말 삭제하시겠습니까? 관련 계획도 모두 삭제됩니다.');">
+                    <button type="submit" class="btn-danger btn-small">삭제</button>
+                </form>
+            </div>
         </li>
         {% endfor %}
     </ul>
@@ -64,12 +67,15 @@
                     {% endif %}
                 </td>
                 <td>
-                    {% if not user.is_admin %}
-                    <form method="post" action="{{ url_for('delete_user', user_id=user.id) }}" style="display:inline;"
-                          onsubmit="return confirm('정말 삭제하시겠습니까?');">
-                        <button type="submit" class="btn-danger btn-small">삭제</button>
-                    </form>
-                    {% endif %}
+                    <div style="display:inline-flex; gap:0.3rem;">
+                        <a href="{{ url_for('edit_user', user_id=user.id) }}" class="btn-secondary btn-small">수정</a>
+                        {% if not user.is_admin %}
+                        <form method="post" action="{{ url_for('delete_user', user_id=user.id) }}" style="display:inline;"
+                              onsubmit="return confirm('정말 삭제하시겠습니까?');">
+                            <button type="submit" class="btn-danger btn-small">삭제</button>
+                        </form>
+                        {% endif %}
+                    </div>
                 </td>
             </tr>
             {% endfor %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}프로그램실 수정{% endblock %}
+{% block content %}
+<h2>프로그램실 수정</h2>
+<div class="admin-section">
+    <form method="post">
+        <div class="form-group">
+            <label for="name">프로그램실 이름</label>
+            <input type="text" id="name" name="name" value="{{ room.name }}" required>
+        </div>
+        <button type="submit" class="btn-primary">수정하기</button>
+        <a href="{{ url_for('admin') }}" class="btn-secondary">취소</a>
+    </form>
+</div>
+{% endblock %}

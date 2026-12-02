@@ -335,7 +335,88 @@ def add_room():
         conn.close()
     return redirect(url_for('admin'))
 
-@app.route('/admin/delete_room/<int:room_id>', methods=['POST'])
+@app.route('/admin/edit_room/<int:room_id>', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_room(room_id):
+    conn = get_db()
+    c = conn.cursor()
+    c.execute(q('SELECT * FROM rooms WHERE id = ?'), (room_id,))
+    room = c.fetchone()
+    if not room:
+        flash('존재하지 않는 프로그램실입니다.', 'error')
+        conn.close()
+        return redirect(url_for('admin'))
+    
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        if not name:
+            flash('프로그램실 이름을 입력해주세요.', 'error')
+            conn.close()
+            return redirect(url_for('edit_room', room_id=room_id))
+        try:
+            c.execute(q('UPDATE rooms SET name = ? WHERE id = ?'), (name, room_id))
+            conn.commit()
+            flash(f'프로그램실 이름이 "{name}"(으)로 수정되었습니다.', 'success')
+        except Exception:
+            flash('이미 존재하는 프로그램실 이름입니다.', 'error')
+        finally:
+            conn.close()
+        return redirect(url_for('admin'))
+    
+    conn.close()
+    return render_template('edit_room.html', room=room)
+
+@app.route('/admin/edit_user/<int:user_id>', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_user(user_id):
+    conn = get_db()
+    c = conn.cursor()
+    c.execute(q('SELECT * FROM users WHERE id = ?'), (user_id,))
+    user = c.fetchone()
+    if not user:
+        flash('존재하지 않는 계정입니다.', 'error')
+        conn.close()
+        return redirect(url_for('admin'))
+    
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '').strip()
+        is_admin = 1 if request.form.get('is_admin') else 0
+        
+        if not username:
+            flash('아이디를 입력해주세요.', 'error')
+            conn.close()
+            return redirect(url_for('edit_user', user_id=user_id))
+        
+        # Prevent removing admin status from the last admin
+        if user['is_admin'] and not is_admin:
+            c.execute('SELECT COUNT(*) as cnt FROM users WHERE is_admin = 1')
+            admin_count = c.fetchone()['cnt']
+            if admin_count <= 1:
+                flash('마지막 관리자 계정의 권한은 변경할 수 없습니다.', 'error')
+                conn.close()
+                return redirect(url_for('edit_user', user_id=user_id))
+        
+        try:
+            if password:
+                pw_hash = generate_password_hash(password)
+                c.execute(q('UPDATE users SET username = ?, password_hash = ?, plain_password = ?, is_admin = ? WHERE id = ?'),
+                          (username, pw_hash, password, is_admin, user_id))
+            else:
+                c.execute(q('UPDATE users SET username = ?, is_admin = ? WHERE id = ?'),
+                          (username, is_admin, user_id))
+            conn.commit()
+            flash(f'계정 "{username}"이(가) 수정되었습니다.', 'success')
+        except Exception:
+            flash('이미 존재하는 아이디입니다.', 'error')
+        finally:
+            conn.close()
+        return redirect(url_for('admin'))
+    
+    conn.close()
+    return render_template('edit_user.html', user=user)
 @login_required
 @admin_required
 def delete_room(room_id):
